@@ -20,6 +20,10 @@ on:
         description: "Subir a Play (desmarcar para solo compilar y verificar el .aab)"
         type: boolean
         default: true
+      manual_review:
+        description: "Subir sin enviar a revisión (obligatorio tras un rechazo; luego \"Enviar cambios a revisión\" en Play Console)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -159,3 +163,4 @@ jobs:
           tracks: ${{ steps.version.outputs.track }}
           status: ${{ steps.version.outputs.status }}
           userFraction: ${{ steps.version.outputs.status == 'inProgress' && '0.2' || '' }}
+          changesNotSentForReview: ${{ github.event_name == 'workflow_dispatch' && inputs.manual_review }}
