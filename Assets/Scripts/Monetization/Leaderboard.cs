@@ -32,17 +32,29 @@ public static class Leaderboard
 
 #if FLAPPY_PLAY_GAMES && UNITY_ANDROID && !UNITY_EDITOR
     private static bool _started;
+    /// <summary>Play Games falló (sin Play Services, clases eliminadas, etc.): se apaga en silencio.</summary>
+    private static bool _broken;
     private static readonly Dictionary<GameMode, int> Pending = new Dictionary<GameMode, int>();
 
-    public static bool Available => !string.IsNullOrEmpty(LeaderboardId);
+    public static bool Available => !_broken && !string.IsNullOrEmpty(LeaderboardId);
+
+    private static void Fail(System.Exception e)
+    {
+        _broken = true;
+        Debug.LogWarning("Play Games desactivado: " + e.Message);
+    }
 
     /// <summary>Al abrir el juego: inicio de sesión silencioso (Play Games v2 lo hace solo si puede).</summary>
     public static void Init()
     {
         if (_started || !Available) return;
         _started = true;
-        PlayGamesPlatform.Activate();
-        PlayGamesPlatform.Instance.Authenticate(OnSignIn);
+        try
+        {
+            PlayGamesPlatform.Activate();
+            PlayGamesPlatform.Instance.Authenticate(OnSignIn);
+        }
+        catch (System.Exception e) { Fail(e); }
     }
 
     public static void Submit(int score) => Submit(GameMode.Classic, score);
@@ -52,31 +64,39 @@ public static class Leaderboard
     {
         string id = IdFor(mode);
         if (!Available || string.IsNullOrEmpty(id) || score <= 0) return;
-        if (!PlayGamesPlatform.Instance.IsAuthenticated())
+        try
         {
-            Pending[mode] = Mathf.Max(Pending.TryGetValue(mode, out var p) ? p : 0, score);
-            return;
+            if (!PlayGamesPlatform.Instance.IsAuthenticated())
+            {
+                Pending[mode] = Mathf.Max(Pending.TryGetValue(mode, out var p) ? p : 0, score);
+                return;
+            }
+            PlayGamesPlatform.Instance.ReportScore(score, id, ok =>
+            {
+                if (!ok) Debug.LogWarning("Play Games: no se pudo subir el puntaje");
+            });
         }
-        PlayGamesPlatform.Instance.ReportScore(score, id, ok =>
-        {
-            if (!ok) Debug.LogWarning("Play Games: no se pudo subir el puntaje");
-        });
+        catch (System.Exception e) { Fail(e); }
     }
 
     /// <summary>Abre la lista de rankings de Google; si no hay sesión, la pide primero.</summary>
     public static void Show()
     {
         if (!Available) return;
-        if (PlayGamesPlatform.Instance.IsAuthenticated())
+        try
         {
-            PlayGamesPlatform.Instance.ShowLeaderboardUI();
-            return;
+            if (PlayGamesPlatform.Instance.IsAuthenticated())
+            {
+                PlayGamesPlatform.Instance.ShowLeaderboardUI();
+                return;
+            }
+            PlayGamesPlatform.Instance.ManuallyAuthenticate(status =>
+            {
+                OnSignIn(status);
+                if (status == SignInStatus.Success) PlayGamesPlatform.Instance.ShowLeaderboardUI();
+            });
         }
-        PlayGamesPlatform.Instance.ManuallyAuthenticate(status =>
-        {
-            OnSignIn(status);
-            if (status == SignInStatus.Success) PlayGamesPlatform.Instance.ShowLeaderboardUI();
-        });
+        catch (System.Exception e) { Fail(e); }
     }
 
     private static void OnSignIn(SignInStatus status)

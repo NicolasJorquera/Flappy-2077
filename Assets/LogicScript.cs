@@ -106,12 +106,17 @@ public class LogicScript : MonoBehaviour
         if (scoreText != null) scoreText.gameObject.SetActive(false);
         if (backgroundImage != null) backgroundImage.SetActive(false);
 
-        NoAdsStore.EnsureCreated();
-        Leaderboard.Init();
-
         var cam = Camera.main;
         CityBackdrop.Create(cam);
         Fx.Create(cam);
+
+        // Servicios de Google después del mundo y antes de la UI (que lee su estado), y aislados:
+        // si fallan (sin Play Services, R8, sin red) el juego debe seguir funcionando igual.
+        try { NoAdsStore.EnsureCreated(); }
+        catch (System.Exception e) { Debug.LogWarning("Tienda no disponible: " + e.Message); }
+        try { Leaderboard.Init(); }
+        catch (System.Exception e) { Debug.LogWarning("Play Games no disponible: " + e.Message); }
+
         _ui = GameUI.Create(this);
         carScript.ApplySkin(CarSkins.Selected);
 

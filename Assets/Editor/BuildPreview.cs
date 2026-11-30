@@ -58,10 +58,19 @@ public static class BuildPreview
     /// (adb install -r build/Flappy2077-dev.apk). No sirve para Play: allí va BuildAndroid.Release.
     /// Incluye el piloto automático (F9 con teclado) y los anuncios de prueba de Google.
     /// </summary>
-    public static void AndroidDev()
+    public static void AndroidDev() => BuildApk(Path.Combine("build", "Flappy2077-dev.apk"), BuildOptions.Development);
+
+    /// <summary>
+    /// APK de release (R8/minificación activos, sin modo desarrollo) firmado con la clave de
+    /// depuración. Se comporta como lo que recibe Play: probarlo antes de publicar. La 1.2.0 (109)
+    /// fue rechazada porque R8 borró clases de Play Games que solo fallaban en release.
+    /// </summary>
+    public static void AndroidReleaseCheck() => BuildApk(Path.Combine("build", "Flappy2077-release-check.apk"), BuildOptions.None);
+
+    private static void BuildApk(string defaultOutput, BuildOptions options)
     {
         string output = Environment.GetEnvironmentVariable("FLAPPY_PREVIEW_OUT");
-        if (string.IsNullOrEmpty(output)) output = Path.Combine("build", "Flappy2077-dev.apk");
+        if (string.IsNullOrEmpty(output)) output = defaultOutput;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output)));
 
         bool previousBundle = EditorUserBuildSettings.buildAppBundle;
@@ -75,7 +84,7 @@ public static class BuildPreview
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                 locationPathName = output,
                 target = BuildTarget.Android,
-                options = BuildOptions.Development,
+                options = options,
             });
         }
         finally
@@ -85,7 +94,7 @@ public static class BuildPreview
 
         if (report.summary.result != BuildResult.Succeeded)
         {
-            Debug.LogError("Build Android de desarrollo fallido: " + report.summary.result);
+            Debug.LogError("Build Android fallido: " + report.summary.result);
             if (Application.isBatchMode) EditorApplication.Exit(1);
             return;
         }
