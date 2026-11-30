@@ -4,3 +4,36 @@
 # El plugin se llama por JNI desde C#: no renombrar ni eliminar.
 -keep class com.google.unity.ads.** { *; }
 -keep class com.google.android.ump.** { *; }
+
+# ---------------------------------------------------------------------------------------------
+# Google Play Games (plugin 2.x): C# llama estas clases por JNI (AndroidJavaClass) con su nombre.
+# Copiado de Packages/com.google.play.games/Proguard/games.txt, que Unity no incluye solo.
+# Sin esto, la 1.2.0 (109) arrancaba en pantalla azul: ClassNotFoundException
+# com.google.android.gms.games.PlayGames y Google la rechazó por "App stability".
+-keep class com.google.android.gms.games.leaderboard.** { *; }
+-keep class com.google.android.gms.games.snapshot.** { *; }
+-keep class com.google.android.gms.games.achievement.** { *; }
+-keep class com.google.android.gms.games.event.** { *; }
+-keep class com.google.android.gms.games.stats.** { *; }
+-keep class com.google.android.gms.games.* { *; }
+-keep class com.google.android.gms.games.gamessignin.** { *; }
+-keep class com.google.android.gms.games.playergameevent.** { *; }
+-keep class com.google.android.gms.common.api.ResultCallback { *; }
+-keep class com.google.android.gms.signin.** { *; }
+-keep class com.google.android.gms.dynamic.** { *; }
+-keep class com.google.android.gms.dynamite.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+-keep class com.google.android.gms.security.** { *; }
+-keep class com.google.android.gms.base.** { *; }
+-keep class com.google.android.gms.actions.** { *; }
+-keep class com.google.games.bridge.** { *; }
+-keep class com.google.android.gms.common.ConnectionResult { *; }
+-keep class com.google.android.gms.common.GooglePlayServicesUtil { *; }
+-keep class com.google.android.gms.common.api.** { *; }
+-keep class com.google.android.gms.common.data.DataBufferUtils { *; }
+-keep class com.google.android.gms.nearby.** { *; }
+
+# Unity IAP 5: usa Google Play Billing por JNI y AndroidJavaProxy (interfaces *Listener).
+# Sin esto la tienda fallaba con "error when attempting to create the store: GooglePlay".
+-keep class com.android.billingclient.api.** { *; }
+-keep interface com.android.billingclient.api.** { *; }
